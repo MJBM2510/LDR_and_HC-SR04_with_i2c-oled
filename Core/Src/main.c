@@ -20,8 +20,10 @@
 #include "main.h"
 #include "adc.h"
 #include "i2c.h"
+#include "stm32f1xx_hal_adc.h"
 #include "tim.h"
 #include "gpio.h"
+#include <stdint.h>
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -57,6 +59,7 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+uint16_t light;
 
 /* USER CODE END 0 */
 
@@ -101,7 +104,10 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
+    HAL_ADC_Start((&hadc1));
+    HAL_ADC_PollForConversion((&hadc1), 10);
+    light = HAL_ADC_GetValue(&hadc1);
+    HAL_ADC_Stop(&hadc1);
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
