@@ -1,0 +1,23 @@
+#  Build
+Debug/
+
+# object files
+*.o
+*.d
+*.su
+*.elf
+*.hex
+*.bin
+*.map
+*.list
+
+# CMake
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+# Temporary
+*.tmp
+*.bak
+*.log
