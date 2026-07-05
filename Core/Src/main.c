@@ -27,7 +27,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
+#include "ssd1306.h"
+#include "ssd1306_fonts.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -60,6 +62,8 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 uint16_t light;
+uint16_t light_percentage;
+char buffer[20];
 
 /* USER CODE END 0 */
 
@@ -96,7 +100,7 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-
+  ssd1306_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -108,6 +112,13 @@ int main(void)
     HAL_ADC_PollForConversion((&hadc1), 10);
     light = HAL_ADC_GetValue(&hadc1);
     HAL_ADC_Stop(&hadc1);
+    light_percentage = (uint16_t)((light / 4095.0f) * 100);
+
+    ssd1306_Fill(Black);
+    sprintf(buffer, "Light: %3d", light_percentage);
+    ssd1306_SetCursor(0, 15);
+    ssd1306_WriteString(buffer, Font_7x10, White);
+    ssd1306_UpdateScreen();
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
