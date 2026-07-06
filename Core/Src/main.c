@@ -20,7 +20,7 @@
 #include "main.h"
 #include "adc.h"
 #include "i2c.h"
-#include "stm32f1xx.h"
+#include "stm32f1xx_hal.h"
 #include "stm32f1xx_hal_gpio.h"
 #include "stm32f1xx_hal_tim.h"
 #include "tim.h"
@@ -28,6 +28,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdint.h>
 #include <stdio.h>
 #include "ssd1306.h"
 #include "ssd1306_fonts.h"
@@ -100,9 +101,9 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim){
                         (0xFFFF - starting_counter + value + 1);
       distance = (uint16_t) (pulse / 58.0f);
       is_measured = 1;
-      HAL_TIM_IC_Stop_IT(htim, TIM_CHANNEL_1);
-      __HAL_TIM_SET_CAPTUREPOLARITY(htim, TIM_CHANNEL_1,
-                                    TIM_INPUTCHANNELPOLARITY_RISING);
+        HAL_TIM_IC_Stop_IT(htim, TIM_CHANNEL_1);
+        __HAL_TIM_SET_CAPTUREPOLARITY(htim, TIM_CHANNEL_1,
+                                      TIM_INPUTCHANNELPOLARITY_RISING);
     }
   }
 }
@@ -144,6 +145,7 @@ int main(void)
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
   ssd1306_Init();
+  HAL_TIM_Base_Start(&htim1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -157,10 +159,28 @@ int main(void)
     HAL_ADC_Stop(&hadc1);
     light_percentage = (uint16_t)((light / 4095.0f) * 100);
 
+    trigger();
+    uint32_t starting_point = HAL_GetTick();
+    while (!is_measured) {
+        if (HAL_GetTick() - starting_point > 40) {
+            // real timeout — reset state
+            HAL_TIM_IC_Stop_IT(&htim3, TIM_CHANNEL_1);
+            __HAL_TIM_SET_CAPTUREPOLARITY(&htim3, TIM_CHANNEL_1,
+                                          TIM_INPUTCHANNELPOLARITY_RISING);
+            start_flag = 1;
+            distance = 0;
+            break;
+        }
+    }
+
     ssd1306_Fill(Black);
     sprintf(buffer, "Light: %3d", light_percentage);
     ssd1306_SetCursor(0, 15);
     ssd1306_WriteString(buffer, Font_7x10, White);
+
+    sprintf(buffer, "Distance: %3d", distance);
+    ssd1306_SetCursor(0, 40);
+    ssd1306_WriteString(buffer, Font_6x8, White);
     ssd1306_UpdateScreen();
     /* USER CODE BEGIN 3 */
   }
