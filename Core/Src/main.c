@@ -20,6 +20,8 @@
 #include "main.h"
 #include "adc.h"
 #include "i2c.h"
+#include "stm32f1xx.h"
+#include "stm32f1xx_hal_gpio.h"
 #include "tim.h"
 #include "gpio.h"
 
@@ -67,6 +69,14 @@ uint8_t start_flag = 0;
 void delay_us(uint16_t delay){
   __HAL_TIM_SET_COUNTER(&htim1, 0);
   while(__HAL_TIM_GET_COUNTER(&htim1) < delay);
+}
+
+void trigger(){
+  start_flag = 1;
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
+  delay_us(10);
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
+  HAL_TIM_IC_Start_IT(&htim3, TIM_CHANNEL_1);
 }
 
 /* USER CODE END 0 */
