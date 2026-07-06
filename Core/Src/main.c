@@ -20,10 +20,8 @@
 #include "main.h"
 #include "adc.h"
 #include "i2c.h"
-#include "stm32f1xx_hal_adc.h"
 #include "tim.h"
 #include "gpio.h"
-#include <stdint.h>
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -64,6 +62,12 @@ void SystemClock_Config(void);
 uint16_t light;
 uint16_t light_percentage;
 char buffer[20];
+uint8_t start_flag = 0;
+
+void delay_us(uint16_t delay){
+  __HAL_TIM_SET_COUNTER(&htim1, 0);
+  while(__HAL_TIM_GET_COUNTER(&htim1) < delay);
+}
 
 /* USER CODE END 0 */
 
@@ -99,6 +103,7 @@ int main(void)
   MX_ADC1_Init();
   MX_I2C1_Init();
   MX_TIM3_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
   ssd1306_Init();
   /* USER CODE END 2 */
