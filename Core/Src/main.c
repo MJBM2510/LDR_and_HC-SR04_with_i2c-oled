@@ -22,6 +22,7 @@
 #include "i2c.h"
 #include "stm32f1xx.h"
 #include "stm32f1xx_hal_gpio.h"
+#include "stm32f1xx_hal_tim.h"
 #include "tim.h"
 #include "gpio.h"
 
@@ -64,7 +65,10 @@ void SystemClock_Config(void);
 uint16_t light;
 uint16_t light_percentage;
 char buffer[20];
-uint8_t start_flag = 0;
+volatile uint8_t start_flag = 0;
+volatile uint8_t is_measured = 0;
+volatile uint32_t starting_counter;
+volatile uint16_t distance = 0;
 
 void delay_us(uint16_t delay){
   __HAL_TIM_SET_COUNTER(&htim1, 0);
@@ -77,6 +81,30 @@ void trigger(){
   delay_us(10);
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
   HAL_TIM_IC_Start_IT(&htim3, TIM_CHANNEL_1);
+}
+
+void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim){
+  if(htim->Instance == TIM3){
+    uint32_t value = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
+
+    if(start_flag){
+      starting_counter = value;
+      start_flag = 0;
+      is_measured = 0;
+
+      __HAL_TIM_SET_CAPTUREPOLARITY(htim, TIM_CHANNEL_1,
+                                    TIM_INPUTCHANNELPOLARITY_FALLING);
+    }else{
+      uint32_t pulse = (value >= starting_counter)?
+                        (value - starting_counter):
+                        (0xFFFF - starting_counter + value + 1);
+      distance = (uint16_t) (pulse / 58.0f);
+      is_measured = 1;
+      HAL_TIM_IC_Stop_IT(htim, TIM_CHANNEL_1);
+      __HAL_TIM_SET_CAPTUREPOLARITY(htim, TIM_CHANNEL_1,
+                                    TIM_INPUTCHANNELPOLARITY_RISING);
+    }
+  }
 }
 
 /* USER CODE END 0 */
